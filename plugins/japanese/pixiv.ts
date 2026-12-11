@@ -107,13 +107,18 @@ function novelContentToHtml(
       }
       // Embedded illustration: render when the ajax payload maps the id to
       // a file, otherwise link the artwork page instead of dropping it.
-      const imgMatch = line.trim().match(/^\[pixivimage:([^\]]+)\]$/);
+      // Pixiv switched markers from [pixivimage:<id>] (illustration works)
+      // to [uploadedimage:<id>] (novel uploads); both resolve through the
+      // same textEmbeddedImages map.
+      const imgMatch = line
+        .trim()
+        .match(/^\[(pixivimage|uploadedimage):([^\]]+)\]$/);
       if (imgMatch) {
-        const imgId = imgMatch[1].trim();
+        const imgId = imgMatch[2].trim();
         const imgUrl = (images && images[imgId]) || '';
         if (imgUrl) {
           parts.push('<p><img src="' + escapeHtml(imgUrl) + '"/></p>');
-        } else if (imgId) {
+        } else if (imgId && imgMatch[1] === 'pixivimage') {
           parts.push(
             '<p><a href="https://www.pixiv.net/artworks/' +
               escapeHtml(imgId) +
@@ -212,7 +217,7 @@ class Pixiv implements Plugin.PluginBase {
   name = 'Pixiv';
   icon = 'src/ja/pixiv/logo.png';
   site = 'https://www.pixiv.net';
-  version = '1.0.4';
+  version = '1.0.5';
   imageRequestInit: Plugin.ImageRequestInit = {
     headers: {
       Referer: 'https://www.pixiv.net/',

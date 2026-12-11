@@ -449,7 +449,7 @@ class NovelDexPlugin implements Plugin.PluginBase {
   name = 'NovelDex';
   icon = 'src/en/noveldex/icon.png';
   site = 'https://noveldex.io';
-  version = '1.0.1';
+  version = '1.0.2';
 
   imageRequestInit: Plugin.ImageRequestInit = {
     headers: {
@@ -531,7 +531,9 @@ class NovelDexPlugin implements Plugin.PluginBase {
   ): string {
     let url = this.site + '/api/series?page=' + page + '&limit=24';
     if (sort) url += '&sort=' + encodeURIComponent(sort);
-    if (search) url += '&search=' + encodeURIComponent(search);
+    // The API ignores `search=` (returns the unfiltered list); the working
+    // text-search parameter is `q=` (verified against the live API).
+    if (search) url += '&q=' + encodeURIComponent(search);
     if (f.genres.include && f.genres.include.length) {
       url += '&genre=' + encodeURIComponent(f.genres.include.join(','));
     }
