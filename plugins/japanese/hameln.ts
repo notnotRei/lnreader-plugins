@@ -10,15 +10,15 @@ class Hameln implements Plugin.PluginBase {
   name = 'Hameln';
   icon = 'src/jp/hameln/logo.png';
   site = 'https://syosetu.org';
-  version = '1.0.1';
+  version = '1.0.2';
 
   private parseCards(
     loadedCheerio: ReturnType<typeof loadCheerio>,
   ): Plugin.NovelItem[] {
     const novels: Plugin.NovelItem[] = [];
-    loadedCheerio('a[href^="/novel/"]').each((_, el) => {
+    loadedCheerio('a[href*="/novel/"]').each((_, el) => {
       const href = loadedCheerio(el).attr('href') || '';
-      const idMatch = href.match(/^\/novel\/(\d+)\/?$/);
+      const idMatch = href.match(/^(?:https?:\/\/(?:www\.)?syosetu\.org)?\/novel\/(\d+)\/?$/);
       if (!idMatch) return;
       const name = loadedCheerio(el).text().trim();
       if (!name) return;
@@ -111,14 +111,23 @@ class Hameln implements Plugin.PluginBase {
         if (title) novel.name = title;
       }
       const chapters: Plugin.ChapterItem[] = [];
-      const linkRe = new RegExp('^/novel/' + id + '/\\d+\\.html$');
+      // Chapter links are written as './1.html' on the novel page, so
+      // accept that form alongside absolute and root-relative URLs.
+      const linkRe = new RegExp(
+        '^(?:https?://(?:www\\.)?syosetu\\.org)?/novel/' +
+          id +
+          '/(\\d+)\\.html$|^\\./(\\d+)\\.html$|^(\\d+)\\.html$',
+      );
       $('a').each((idx, el) => {
         const href = $(el).attr('href') || '';
-        if (!linkRe.test(href)) return;
-        if (chapters.some(c => c.path === href)) return;
+        const linkMatch = href.match(linkRe);
+        if (!linkMatch) return;
+        const chapterPath =
+          '/novel/' + id + '/' + (linkMatch[1] || linkMatch[2] || linkMatch[3]) + '.html';
+        if (chapters.some(c => c.path === chapterPath)) return;
         chapters.push({
           name: $(el).text().trim() || 'Chapter ' + (chapters.length + 1),
-          path: href,
+          path: chapterPath,
           chapterNumber: chapters.length + 1,
         });
         void idx;
